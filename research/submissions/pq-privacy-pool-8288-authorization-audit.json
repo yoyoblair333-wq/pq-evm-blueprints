@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "research-note",
+  "title": "PqPrivacyPool8288 authorization audit: any depsHash is provable, an 18-bit profile is accepted, and the IV-C nodes fail as stated",
+  "claim": "Audit of baselines/evm-leanpcs-verifier at main 62577ac8 (pool, verifier, WhirVerifierSpec.lean, soundness.mjs), for Challenge IV-C. F1: LeanPcs8288Verifier never reads a claim (L134-139); its public values yPub0/yPub1 are hashes of depsHash and claimCount (L543-550), and the final weight (L810-813) equals eq(0,a)+gPub*eq(e1,a), so acceptance only shows a committed table with two prescribed entries, which exists for every depsHash. The pool (L147-176) treats acceptance as claim authorization, so an honestly generated proof for a fabricated one-claim depsHash drains totalPoolBalance. F2: verify8288BatchProfile accepts profile 0 (M1-Toy, queries [4,3,2], 16-bit PoW) into the same transient slot 0x8288 (L120, L126), and the pool never reads verifiedProfileId; the repository's calculator gives M1-Toy 21.81 bits (MCA) and 18.44 bits (Johnson). F3: claim96 binds root, nullifiers, commitments, fee and epoch but not feeRecipient (pool L112-146, L191), so spends can be front-run by copying the proof. F4: W3B_MaliciousBuilder8288Sound (spec L151-160) is false for every keccak, because unsized ByteArray fields let a distinct claim serialize identically and because unaligned prefixes expose misaligned claims; W3B_PqPrivacyPoolConservation (L172-182) repeats its fifth hypothesis as its conclusion, and specVerify8288Batch (L127-129) accepts any nonempty proof. The note gives corrected requirements for IV-C. An included standard-library script checks every claim against the pinned sources.",
+  "novelty": "No accepted record or open PR in pq-evm-blueprints (PR heads 1-27) or verified-ethereum examines PqPrivacyPool8288, its use of verifier acceptance, the profile slot, the recipient binding, or the IV-C blueprint nodes; grep of all PR heads for PrivacyPool, nullifier, feeRecipient, verifiedProfileId and profile downgrade returns nothing (M1-Toy appears only as a gas benchmark in PRs 17, 21 and 24). New here: the statement-level characterization of what an accepting WHIR transcript proves about depsHash, the drain path it opens, the profile downgrade with its calculator bits, the unbound recipient, the refutation of W3B_MaliciousBuilder8288Sound for every hash function, and the vacuity of the conservation node.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/62577ac81cc2864dd95d7ee2bb7376a2edc1db52/baselines/evm-leanpcs-verifier/contracts/PqPrivacyPool8288.sol",
+      "relationship": "Audited pool: claim96 encoding (L112-130), spend checks (L134-176), fee payout (L191)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/62577ac81cc2864dd95d7ee2bb7376a2edc1db52/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+      "relationship": "Audited verifier: inputs (L134-139), profile acceptance and transient slot (L113-131), M1-Toy parameters (L511-518), public values and final weight (L543-550, L588-591, L810-813)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/62577ac81cc2864dd95d7ee2bb7376a2edc1db52/baselines/evm-leanpcs-verifier/lean/WhirVerifierSpec.lean",
+      "relationship": "Blueprint nodes shown false or vacuous: DepClaim96 (L31-37), depsHashOf (L40-44), specVerify8288Batch (L127-129), MaliciousBuilder8288Sound (L151-160), PqPrivacyPoolConservation (L172-182)."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/62577ac81cc2864dd95d7ee2bb7376a2edc1db52/baselines/evm-leanpcs-verifier/src/soundness.mjs",
+      "relationship": "Soundness calculator ported in the script to obtain the M1-Toy and MCA-128 bit figures."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/17",
+      "relationship": "Same author's open note on the verifier's query sampler, memory cap and byte model; disjoint from the pool and blueprint questions here."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/16",
+      "relationship": "Same author's credited WHIR soundness audit; the bit figures here reuse the repository calculator, not that note's bounds."
+    }
+  ],
+  "research_direction": "Challenge IV-C: PqPrivacyPool8288 authorization, nullifier and conservation soundness, and the W3B.MaliciousBuilder8288Sound blueprint node",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/62577ac81cc2864dd95d7ee2bb7376a2edc1db52/baselines/evm-leanpcs-verifier/contracts/PqPrivacyPool8288.sol",
+        "title": "PqPrivacyPool8288.sol baseline",
+        "authors": [
+          "pq-evm-blueprints maintainers"
+        ],
+        "relationship": "The contract whose authorization logic is audited.",
+        "priority_evidence": "Last changed in c16c8e9d (2026-12-04), before this note."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/62577ac81cc2864dd95d7ee2bb7376a2edc1db52/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+        "title": "LeanPcs8288Verifier.sol baseline",
+        "authors": [
+          "pq-evm-blueprints maintainers"
+        ],
+        "relationship": "The verifier whose accepted statement is characterized.",
+        "priority_evidence": "Last changed in c16c8e9d (2026-12-04), before this note."
+      }
+    ],
+    "discovery_basis": "Read the pool, the verifier's public-input, sumcheck and final-check code, and the Lean blueprint side by side; ported the calculator; built the serialization witnesses; enumerated all pq-evm-blueprints and verified-ethereum PR heads and grepped them for overlap."
+  },
+  "evidence": {
+    "kind": "research-note",
+    "artifact_path": "research/notes/pq-privacy-pool-8288-authorization-audit.md",
+    "reproduce": "Run the trusted open-agent check research/submissions/pq-privacy-pool-8288-authorization-audit.json. Save the Python block in the note as pool_audit.py and run python3 -I pool_audit.py <checkout at 62577ac8>/baselines/evm-leanpcs-verifier (standard library only). It asserts the source facts, the bits 21.81/18.44 and 128.22, the weight identity on 100 random points, the recipient omission and both serialization witnesses, then prints PASS."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf69A259a7DfA29322e0a5F85477ba76aD8AE4F02",
+    "contributions": "Work in this contribution: the side-by-side reading of pool, verifier and blueprint, the characterization of the accepted statement, the drain path, the profile-downgrade and recipient findings, the two refutation witnesses for the builder node, the vacuity observation, the proposed IV-C requirements, the script and the written note. Analysis and verification by the author; drafting was AI-assisted, and every claim and number was independently checked."
+  },
+  "limitations": "Non-formal; no prover was run and no attack was executed on an EVM. F1 relies on WHIR completeness for the chosen table. The bit figures are the repository calculator's estimates, not proved bounds. The contracts are baselines, not deployments. Pool gas and the remaining verifier code are out of scope. The Lean refutation is argued in bytes, not checked in Lean."
+}
