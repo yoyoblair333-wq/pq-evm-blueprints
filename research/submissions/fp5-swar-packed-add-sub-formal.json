@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Kernel-checked packed fp5Add/fp5Sub: LeanPcs8288Verifier's whole-word AND/SHR correction returns the packed coordinatewise sum and difference mod P",
+  "claim": "Fp5Swar.result: for all naturals x0..x4, y0..y4 below P = 2130706433, the transcribed LeanPcs8288Verifier helpers at baseline 8f6376a0 (fp5Add: s := ADD(a,b); fp5Sub: s := SUB(ADD(a,P5),b); both: borrow := SHR(31, AND(ADD(s,BIAS5),SIGN5)), r := SUB(s, MUL(borrow,P))), evaluated with the pinned EthLib word semantics (U256 = BitVec 256, ADD/SUB/MUL wrapping mod 2^256, bitwise AND, SHR shift-first), satisfy fp5Add (pack x) (pack y) = pack ((x_i + y_i) mod P) and fp5Sub (pack x) (pack y) = pack ((x_i + P - y_i) mod P), where pack places five limbs in little-endian 32-bit lanes of one word. This turns the written lane-separation argument of the merged research note PR #11 into an exact machine-checked theorem: no inter-lane carry in the stage or bias addition, simultaneous extraction of all five correction bits by one AND and SHR 31, no inter-lane borrow in the correction, and no 2^256 wrap. Core Lean 4.36.0, no imports, no sorry, accepted by all six kernels.",
+  "novelty": "PR #11 (fp5-swar-packed-add-sub) gives this packed-word statement only as a written argument plus finite Python checks; its record states that the attempted Lean companion never passed verification (compiler OOM, then a failed official preflight). Credited PR #7 proves the scalar lane step s - ((s + 0xffffff) >> 31) * P read arithmetically per limb, and explicitly does not cover the packed AND mask, the shared SHR, or cross-lane interference. This record supplies the missing universal certificate at word level over BitVec 256. New proof ingredients: a radix-2^32 AND decomposition lemma (a AND b split into its low lane and the quotient words) and a single-lane mask lemma q AND 2^31 = 2^31 * floor(q / 2^31) for q < 2^32, both proved from core Nat.and_mod_two_pow / Nat.and_div_two_pow, which avoid the heavy bit-vector decision procedures that exhausted memory in the earlier attempt.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/8f6376a0903a9d4f0aceab00003e4175e8260da1/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+      "relationship": "Exact source of fp5Add/fp5Sub (lines 221-231) and of the constants P, P5, BIAS5, SIGN5 (lines 19-23). The Lean definitions transcribe these expressions and hex constants unchanged."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/11",
+      "relationship": "Merged research note fp5-swar-packed-add-sub (written argument, no machine-checked certificate). This record formalizes its stated canonical-input theorem for both operations."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7",
+      "relationship": "Credited koalabear5-fp5-compact (pr-7-7c409471d769-af2139ca6349) proves the per-limb scalar lane step arithmetically; the packed-word AND/SHR behaviour is outside its scope. No declaration of it is imported here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/212d502f4cdecf59985e427a7c31e5a623be5416/EthLib/Execution/Evm/Instructions/Arithmetic.lean",
+      "relationship": "Pinned EthLib ADD/SUB/MUL definitions (x + y, x - y, x * y on U256 = BitVec 256), transcribed verbatim."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/212d502f4cdecf59985e427a7c31e5a623be5416/EthLib/Execution/Evm/Instructions/Bitwise.lean",
+      "relationship": "Pinned EthLib bitwiseAnd (x &&& y) and bitwiseShr (if shift.toNat < 256 then value >>> shift.toNat else 0), transcribed verbatim."
+    }
+  ],
+  "research_direction": "W3-B LeanPcs8288Verifier arithmetic refinement: machine-checked word-level correctness of the packed KoalaBear^5 add/sub helpers used throughout WHIR folding.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/11",
+        "title": "Packed KoalaBear5 addition and subtraction: exact word expressions and lane separation (research note)",
+        "authors": [
+          "zakazaka95"
+        ],
+        "relationship": "States the theorem and the five-step written argument formalized here. The proof structure (stage digits, bias, mask, shift, correction) follows the note; the Lean proof and its lemmas are new.",
+        "priority_evidence": "Merged into research by PR #11 (commit 87d39915) before this work; its record discloses that no formal certificate was obtained."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/8f6376a0903a9d4f0aceab00003e4175e8260da1/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
+        "title": "Pinned LeanPcs8288Verifier baseline",
+        "authors": [
+          "MuncleUscles/pq-evm-blueprints contributors"
+        ],
+        "relationship": "Contract expressions and constants, transcribed.",
+        "priority_evidence": "Immutable baseline commit 8f6376a0903a9d4f0aceab00003e4175e8260da1."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/212d502f4cdecf59985e427a7c31e5a623be5416/EthLib/Execution/Evm/Instructions/Bitwise.lean",
+        "title": "Pinned EthLib EVM word semantics",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "U256 and ADD/SUB/MUL/AND/SHR definitions, transcribed verbatim into core Lean because they are one-line BitVec operations.",
+        "priority_evidence": "Track-pinned EthLib commit 212d502f4cdecf59985e427a7c31e5a623be5416."
+      }
+    ],
+    "discovery_basis": "Listed every research-note record on the research branch whose evidence is written only, checked every open and closed PR head against research for files touching fp5Add, fp5Sub, SIGN5 or BIAS5 (only the credited PR #7 lane step and the PR #103 coefficient parser mask, neither of which proves the packed add/sub), and confirmed that the PR #11 formal companion never passed verification."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/fp5-swar-packed-add-sub-formal.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/fp5-swar-packed-add-sub-formal.json --lean and select Fp5Swar.result. Locally: Lean 4.36.0 compile in about 5 s with zero warnings; leanchecker, leanchecker-paranoid, lean4lean, nanoda, con-leche and con-ron all accept (slowest 13 s, peak about 200 MB); axioms propext, Classical.choice, Quot.sound; rendered formal_statement 13,416 bytes."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xf69A259a7DfA29322e0a5F85477ba76aD8AE4F02",
+    "contributions": "Wrote the Lean formalization: the transcription of the contract helpers and EthLib word operations, the radix AND and single-lane mask lemmas, the per-lane borrow lemma, the word-level correction theorem and the add/sub instantiations. The theorem statement and written proof idea are from the merged PR #11 note; scalar lane facts are prior work of PR #7."
+  },
+  "limitations": "Covers exactly the canonical-input contract: five limbs, each below P, packed into the low 160 bits. It says nothing about non-canonical or arbitrary words, fp5Mul, fp5Scale, compiled Solidity/Yul bytecode, interpreter execution, gas, or full WHIR/PCS soundness. EthLib operations are transcribed rather than imported (each is a one-line BitVec definition, quoted in the source); a reviewer can compare them line by line with the pinned files. Coordinatewise residue meaning in KoalaBear5 follows directly from the stated mod-P limbs but is not restated in ZMod."
+}
